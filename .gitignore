@@ -1,0 +1,5 @@
+config.json
+*.log
+*.png
+node_modules/
+.DS_Store
