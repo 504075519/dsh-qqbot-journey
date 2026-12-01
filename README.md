@@ -131,6 +131,9 @@ QQ 消息 → QQ WebSocket → dsh-qqbot 插件 → ctx.agents → DSH agent（�
 - **Webhook 切 WebSocket** 是后台"接入方式"卡片，点完必须保存。
 - **HMR 只重载配置，不重建 WS 长连接**。改 `cordis.patch.yml` 触发热重载，配置生效了但旧连接还在。要么完整重启 DSH，要么走 unbind/manual 重新绑定。
 - **两个入口 ≠ 两个 AI**。官方插件按人分会话（QQ 用户一个会话，本机当前会话另一个），共享记忆但不共享逐句对话流。
+- **绑定写死会截胡消息**（v3 修）。默认落点把会话号写进 `qqbot_control_target.json` 后，`resolveSessionId` 见到 `sessionId` 就直接返回。目标会话一停/一归档，后续消息永远进那个死会话，当前窗口收不到。正解：取出绑定先 `isLive` 判活，死了就 `clearTarget` 再重新接管活跃会话。详见 [CHANGELOG.md](CHANGELOG.md) v3。
+- **改 `node_modules` 不生效**。DSH 只热重载 profile roots 白名单内的模块。桥接插件要把改动落到工作区 link 源，再 `set_plugin enabled:false→true` 重载；HMR 不重建 host 模块。
+- **工具返回"结果未知"先查状态**。插件 disable 调用被中断时，别照着重试——先 `list_plugins` 看 enabled 到底变没变，再决定下一步。
 
 ---
 
