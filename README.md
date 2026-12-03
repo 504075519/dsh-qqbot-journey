@@ -134,6 +134,9 @@ QQ 消息 → QQ WebSocket → dsh-qqbot 插件 → ctx.agents → DSH agent（�
 - **绑定写死会截胡消息**（v3 修）。默认落点把会话号写进 `qqbot_control_target.json` 后，`resolveSessionId` 见到 `sessionId` 就直接返回。目标会话一停/一归档，后续消息永远进那个死会话，当前窗口收不到。正解：取出绑定先 `isLive` 判活，死了就 `clearTarget` 再重新接管活跃会话。详见 [CHANGELOG.md](CHANGELOG.md) v3。
 - **改 `node_modules` 不生效**。DSH 只热重载 profile roots 白名单内的模块。桥接插件要把改动落到工作区 link 源，再 `set_plugin enabled:false→true` 重载；HMR 不重建 host 模块。
 - **工具返回"结果未知"先查状态**。插件 disable 调用被中断时，别照着重试——先 `list_plugins` 看 enabled 到底变没变，再决定下一步。
+- **`ctx.on('dispose')` 不存在**（v4 修）。cordis 里卸载用 `ctx.effect(() => cleanup)` 或 `return { dispose }`，没有 `dispose` 事件。挂错事件的清理钩子静默不触发——WS 连接只增不减、旧路由清不掉都是这个根因。详见 [CHANGELOG.md](CHANGELOG.md) v4。
+- **storage JSON 不能有 BOM**（v4 修）。带 3 字节 BOM 的文件肉眼合法，但 `JSON.parse` 整份失败，插件直接激活失败并报 `file is not valid JSON`。改 storage 文件一律写无 BOM UTF-8。
+- **patch 只认 `enabled` 键**（v4 修）。`disabled: true` 写了也没用；配置卡片里的 `enabled: false` 是插件配置、不是开关。要停插件得在条目级写 `enabled: false`。
 
 ---
 
