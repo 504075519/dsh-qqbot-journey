@@ -137,6 +137,8 @@ QQ 消息 → QQ WebSocket → dsh-qqbot 插件 → ctx.agents → DSH agent（�
 - **`ctx.on('dispose')` 不存在**（v4 修）。cordis 里卸载用 `ctx.effect(() => cleanup)` 或 `return { dispose }`，没有 `dispose` 事件。挂错事件的清理钩子静默不触发——WS 连接只增不减、旧路由清不掉都是这个根因。详见 [CHANGELOG.md](CHANGELOG.md) v4。
 - **storage JSON 不能有 BOM**（v4 修）。带 3 字节 BOM 的文件肉眼合法，但 `JSON.parse` 整份失败，插件直接激活失败并报 `file is not valid JSON`。改 storage 文件一律写无 BOM UTF-8。
 - **patch 只认 `enabled` 键**（v4 修）。`disabled: true` 写了也没用；配置卡片里的 `enabled: false` 是插件配置、不是开关。要停插件得在条目级写 `enabled: false`。
+- **心跳只发不收 = 没有心跳**（v5 修）。`HEARTBEAT_ACK` 收到是空 `break` 时，连接半死（TCP 还在 Established、对端不再推事件）本地收不到 `close`，`scheduleReconnect()` 永远不触发，插件一直以为自己活着。症状是「QQ 发消息没反应，但进程都在、凭据正常、日志无报错」，过一阵自己又好了。正解：记 `lastAckAt`，超过两个心跳周期没 ACK 就 `terminate()` 强制重连。详见 [CHANGELOG.md](CHANGELOG.md) v5。
+- **改 `dist` 产物要用行号 splice，别用字符串 replace**（v5）。`dist` 里的模板字面量（反引号）很容易被 shell / 编辑链转义吃掉，replace 一刀切下去语法就坏了。改完必须 `node --check`。
 
 ---
 
